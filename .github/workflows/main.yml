@@ -25,10 +25,16 @@ jobs:
           gradle-version: '8.7'
 
       - name: Build Debug APK
-        run: gradle assembleDebug
+        run: |
+          DIR=$(dirname "$(find . -name settings.gradle.kts -not -path './.git/*' | head -n 1)")
+          echo "Building project in: $DIR"
+          cd "$DIR"
+          gradle assembleDebug --no-daemon --stacktrace
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp app/build/outputs/apk/debug/*.apk "$GITHUB_WORKSPACE/out/"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: SquiDD1-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: out/*.apk
