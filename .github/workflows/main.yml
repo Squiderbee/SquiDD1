@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build SquiDD Android APK
 
 on:
   push:
@@ -8,6 +8,10 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        # Change this to '.' if build.gradle is in your root folder
+        working-directory: ./android
 
     steps:
       - name: Checkout repository
@@ -19,22 +23,25 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Setup Gradle
+      # Optional: Uncomment if this is a Node/React Native/Capacitor project
+      # - name: Install Node dependencies
+      #   working-directory: .
+      #   run: npm install
+
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
 
       - name: Build Debug APK
         run: |
-          DIR=$(dirname "$(find . -name settings.gradle.kts -not -path './.git/*' | head -n 1)")
-          echo "Building project in: $DIR"
-          cd "$DIR"
-          gradle assembleDebug --no-daemon --stacktrace
-          mkdir -p "$GITHUB_WORKSPACE/out"
-          cp app/build/outputs/apk/debug/*.apk "$GITHUB_WORKSPACE/out/"
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug
+          else
+            gradle assembleDebug
+          fi
 
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SquiDD1-debug-apk
-          path: out/*.apk
+          name: squidd-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
